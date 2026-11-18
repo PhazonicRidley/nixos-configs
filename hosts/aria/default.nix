@@ -10,6 +10,7 @@
     ./disk-config.nix
     ./hardware-configuration.nix
     ../../modules/nixos/base.nix
+    ../../modules/nixos/nginx-latest.nix
     ../../modules/common/secrets.nix
     ./forgejo.nix
     ./nginx.nix
