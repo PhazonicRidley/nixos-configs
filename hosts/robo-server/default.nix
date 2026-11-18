@@ -17,6 +17,7 @@
     ./minecraft.nix
     #./ddns.nix
     ../../modules/nixos/base.nix
+    ../../modules/nixos/nginx-latest.nix
     ../../modules/nixos/avahi.nix
     ../../modules/common/secrets.nix
   ];
