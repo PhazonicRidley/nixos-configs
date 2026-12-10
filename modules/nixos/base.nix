@@ -5,6 +5,7 @@
 {
   imports = [
     ../common/nix-settings.nix
+    ./recovery.nix
     inputs.home-manager.nixosModules.home-manager
   ];
 
