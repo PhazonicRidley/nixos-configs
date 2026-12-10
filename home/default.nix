@@ -1,6 +1,7 @@
 # Shared home-manager base configuration
 # Common settings for all machines (Linux and Darwin)
 # Can be used standalone: nix run home-manager -- switch --flake .#phazonic@linux
+# Add --impure to install for the current $USER/$HOME instead of phazonic.
 {
   pkgs,
   lib,
