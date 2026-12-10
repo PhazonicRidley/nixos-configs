@@ -42,11 +42,13 @@
   fileSystems."/home" = {
     device = "/dev/disk/by-uuid/133d982e-4f73-4f1d-a835-44fc0f6db916";
     fsType = "ext4";
+    options = [ "nofail" ];
   };
 
   fileSystems."/home/phazonic/hdd-ntfs" = {
     device = "/dev/disk/by-uuid/0C800E8E800E7E88";
     fsType = "ntfs3";
+    options = [ "nofail" ];
   };
 
   fileSystems."/nix" =
