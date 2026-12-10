@@ -72,16 +72,40 @@
         xyz = "phazonicridley.xyz";
       };
 
-      # Helper for standalone home-manager
+      # Helper for standalone home-manager.
+      # With --impure, the user/home are taken from $USER/$HOME so these dotfiles
+      # work for any account (including root). Pure evaluation sees empty env
+      # vars and falls back to "phazonic".
       mkHome =
         {
           system,
-          username ? "phazonic",
+          username ? null,
         }:
+        let
+          inherit (nixpkgs) lib;
+          envUser = builtins.getEnv "USER";
+          envHome = builtins.getEnv "HOME";
+          useEnv = username == null && envUser != "";
+          user =
+            if username != null then
+              username
+            else if useEnv then
+              envUser
+            else
+              "phazonic";
+        in
         home-manager.lib.homeManagerConfiguration {
           pkgs = nixpkgs.legacyPackages.${system};
-          extraSpecialArgs = { inherit inputs username; };
-          modules = [ ./home ];
+          extraSpecialArgs = {
+            inherit inputs;
+            username = user;
+          };
+          modules = [
+            ./home
+          ]
+          ++ lib.optional (useEnv && envHome != "") {
+            home.homeDirectory = lib.mkForce envHome;
+          };
         };
     in
     {
