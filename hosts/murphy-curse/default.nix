@@ -87,6 +87,7 @@ in
     ntfs3g
     nixd
     nixfmt
+    bottles
   ];
 
   # Additional nix-ld libraries
@@ -115,6 +116,8 @@ in
     package = pkgs.openrgb-with-all-plugins;
     motherboard = "amd";
     server.port = 6742;
+    # Profile saved in /var/lib/OpenRGB/profiles (OpenRGB GUI -> Save Profile)
+    startupProfile = "gpu";
   };
 
   hardware.xpadneo.enable = true;
