@@ -21,6 +21,7 @@ let
     "retronas.lan"
     "lan"
     "internal"
+    "mc.phazonicridley.com"
   ];
 in
 {
