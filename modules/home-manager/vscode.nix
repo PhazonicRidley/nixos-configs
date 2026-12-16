@@ -14,6 +14,7 @@
     enable = true;
     profiles.default = {
       userSettings = {
+        "update.mode" = "none";
         "nix.enableLanguageServer" = true;
         "workbench.colorTheme" = "Dark Modern";
         "workbench.iconTheme" = "material-icon-theme";
