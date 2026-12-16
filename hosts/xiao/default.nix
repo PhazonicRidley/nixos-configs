@@ -40,6 +40,7 @@
       "webex"
       "firefox"
       "kicad"
+      "prismlauncher"
     ];
   };
 

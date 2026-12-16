@@ -68,6 +68,7 @@
     wget
     tcpdump
     home-manager
+    dnsutils
   ];
 
   # Home-manager integration
