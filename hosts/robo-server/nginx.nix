@@ -251,10 +251,11 @@ in
           }
         )
       )
-    ) internalHosts);
+    ) internalHosts)
+    // import ./printers.nix { inherit domains lib; };
   };
 
-  # ACME/Let's Encrypt configuration
+  # ACME/Let's Encrypt configurationz
   security.acme = {
     acceptTerms = true;
     defaults.email = "ma13hew@gmail.com";
