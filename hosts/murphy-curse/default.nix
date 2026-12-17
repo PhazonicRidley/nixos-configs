@@ -143,6 +143,7 @@ in
 
   networking.hosts = {
     "100.106.26.109" = [ "aria" ];
+    "10.177.20.3" = [ "jamespi" ];
   };
 
   # Home-manager user config
