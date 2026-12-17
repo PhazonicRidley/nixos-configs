@@ -1,16 +1,22 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }:
 
+let
+  wallpaper = "${pkgs.kdePackages.plasma-workspace-wallpapers}/share/wallpapers/MilkyWay";
+in
 {
   # Home-manager installs packages by swapping the ~/.nix-profile symlink,
   # which Plasma's menu cache (ksycoca) doesn't notice, so new apps don't
   # show up in the start menu. Deleting the cache makes plasmashell rebuild it.
-  home.activation.refreshKdeMenuCache = lib.hm.dag.entryAfter [ "installPackages" "linkGeneration" ] ''
-    run rm -f "${config.xdg.cacheHome}"/ksycoca6_*
-  '';
+  home.activation.refreshKdeMenuCache =
+    lib.hm.dag.entryAfter [ "installPackages" "linkGeneration" ]
+      ''
+        run rm -f "${config.xdg.cacheHome}"/ksycoca6_*
+      '';
 
   programs.plasma = {
     enable = true;
@@ -47,6 +53,11 @@
 
     workspace = {
       iconTheme = "Papirus-Dark";
+      inherit wallpaper;
+    };
+
+    kscreenlocker.appearance = {
+      inherit wallpaper;
     };
 
     # Low-level config file settings - correct structure
@@ -82,10 +93,10 @@
     };
 
     # For custom commands/hotkeys (different from shortcuts)
-    hotkeys.commands."konsole" = {
-      name = "Launch Konsole";
+    hotkeys.commands."kitty" = {
+      name = "Launch Kitty";
       key = "Ctrl+Alt+T";
-      command = "konsole";
+      command = "kitty";
     };
   };
 }
