@@ -6,7 +6,6 @@
 }:
 let
   intDomain = "int.${domains.com}";
-  jumpHost = "192.168.67.4";
 
   # name -> backend address, shared with RoboServer's DNS config
   proxies = import ./proxies.nix;
