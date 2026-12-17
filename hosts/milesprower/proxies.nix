@@ -15,20 +15,24 @@ in
   ha = {
     backend = "192.168.128.205";
     extraConfig = "";
+    user = "root";
   };
 
   # Printers
   voron2 = {
     backend = "192.168.128.190";
     extraConfig = printerEnv;
+    user = "pi";
   };
   trident = {
     backend = "192.168.128.156";
     extraConfig = printerEnv;
+    user = "pi";
   };
   snapmaker = {
     backend = "192.168.128.220";
     extraConfig = printerEnv;
+    user = "lava";
   };
 
 }
