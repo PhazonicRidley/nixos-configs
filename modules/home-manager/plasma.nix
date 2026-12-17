@@ -1,8 +1,17 @@
 {
+  config,
+  lib,
   ...
 }:
 
 {
+  # Home-manager installs packages by swapping the ~/.nix-profile symlink,
+  # which Plasma's menu cache (ksycoca) doesn't notice, so new apps don't
+  # show up in the start menu. Deleting the cache makes plasmashell rebuild it.
+  home.activation.refreshKdeMenuCache = lib.hm.dag.entryAfter [ "installPackages" "linkGeneration" ] ''
+    run rm -f "${config.xdg.cacheHome}"/ksycoca6_*
+  '';
+
   programs.plasma = {
     enable = true;
 

@@ -46,14 +46,14 @@
   };
 
   fileSystems."/home/phazonic/hdd-ntfs" = {
-    device = "/dev/disk/by-uuid/0C800E8E800E7E88";
-    fsType = "ntfs3";
+    device = "tank/hdd";
+    fsType = "zfs";
     options = [ "nofail" ];
   };
 
   fileSystems."/nix" =
-  {   device = "/dev/disk/by-uuid/6f7f412e-625f-405d-8c1b-e623cf59e948";
-      fsType = "ext4";
+  {   device = "tank/nix";
+      fsType = "zfs";
   };
 
   swapDevices = [
