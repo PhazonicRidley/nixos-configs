@@ -6,6 +6,7 @@
 }:
 let
   intDomain = "int.${domains.com}";
+  jumpHost = "192.168.67.4";
 
   # name -> backend address, shared with RoboServer's DNS config
   proxies = import ./proxies.nix;
@@ -25,6 +26,15 @@ let
 in
 {
   imports = [ ../../modules/nixos/dreamhost ];
+
+  programs.ssh.extraConfig = lib.concatStrings (
+    lib.mapAttrsToList (name: p: ''
+      Host ${name}
+        HostName ${p.backend}
+        User ${p.user}
+        ProxyJump ${jumpHost}
+    '') proxies
+  );
 
   # DNS-01 for these certs goes through DreamHost's v1 API (see modules/nixos/dreamhost)
   dreamhostAcme.certs = [ intDomain ];
