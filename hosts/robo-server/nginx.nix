@@ -251,8 +251,7 @@ in
           }
         )
       )
-    ) internalHosts)
-    // import ./printers.nix { inherit domains lib; };
+    ) internalHosts);
   };
 
   # ACME/Let's Encrypt configurationz

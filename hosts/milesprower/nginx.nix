@@ -11,14 +11,15 @@ let
   proxies = import ./proxies.nix;
 
   proxyHosts = lib.mapAttrs' (
-    name: backend:
+    name: data:
     lib.nameValuePair "${name}.${intDomain}" {
       useACMEHost = intDomain;
       forceSSL = true;
       locations."/" = {
-        proxyPass = "http://${backend}";
+        proxyPass = "http://${data.backend}";
         proxyWebsockets = true; # HA frontend (and most web UIs) need websocket upgrades
       };
+      inherit (data) extraConfig;
     }
   ) proxies;
 in
