@@ -24,8 +24,15 @@ in
   # Hostname
   networking.hostName = "MurphyCurse";
 
-  # Use latest kernel
-  boot.kernelPackages = pkgs.linuxPackages_latest;
+  # ZFS: hostId must stay constant or the pool won't auto-import
+  networking.hostId = "5ebe9258";
+  boot.supportedFilesystems = [ "zfs" ];
+  boot.zfs.forceImportRoot = false;
+  services.zfs.autoScrub.enable = true;
+
+  # Kernel pinned to a ZFS-compatible series; check
+  # pkgs.linuxPackages_X_Y.zfs_2_4.meta.broken before bumping
+  boot.kernelPackages = pkgs.linuxPackages_7_3;
   boot.kernelParams = [ "usbcore.autosuspend=-1" ];
 
   # User configuration

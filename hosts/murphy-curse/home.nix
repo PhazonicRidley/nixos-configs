@@ -61,6 +61,8 @@ in
     usbutils
     fio
     udisks
+    prismlauncher
+    orca-slicer
   ];
 
   # Dynamic NIXOS_CONFIG pointing to the flake
