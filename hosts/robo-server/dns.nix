@@ -44,14 +44,12 @@ in
         ++ map (fqdn: "/${fqdn}/${milesProwerV4}") proxyFqdns
         ++ [
           "/att/192.168.1.254"
-          "/voron2.${intDomain}/192.168.128.190"
         ];
 
       # att has no IPv6 address, so answer its AAAA queries locally (empty answer) instead of forwarding upstream.
       # Same for voron2 and the MilesPrower proxies (which would otherwise also fall through to RoboServer's wildcard v6)
       local = [
         "/att/"
-        "/voron2.${intDomain}/"
       ]
       ++ map (fqdn: "/${fqdn}/") proxyFqdns;
 
