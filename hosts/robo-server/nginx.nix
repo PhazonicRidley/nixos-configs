@@ -1,65 +1,16 @@
 {
   domains,
   config,
-  lib,
   ...
 }:
 
 let
   conan_domain = "conan.${domains.xyz}";
-  libhal_domain = "libhal.${domains.xyz}";
-  ce_domain = "ce.${domains.xyz}";
   jfrog_domain = "jfrog.${domains.xyz}";
 
-  withCloudflareConfigs =
-    attr:
-    {
-      forceSSL = true;
-      sslCertificate = ../../certs/cloudflare-cert.pem;
-      sslCertificateKey = config.sops.secrets."cloudflare/key".path;
-    }
-    // attr;
-
-  intCert = {
-    sslCertificate = ../../certs/wildcard-internal-lan.crt;
-    sslCertificateKey = config.sops.secrets."lan-cert/key".path;
-  };
-
-  withInternalCert =
-    attr:
-    {
-      enableACME = false;
-      forceSSL = false;
-      addSSL = true;
-      inherit (intCert) sslCertificate sslCertificateKey;
-
-    }
-    // attr;
-
-  # RoboServer's 443 is reachable from the internet (WAN port-forward), and nginx serves
-  # whatever vhost the client names, regardless of DNS. Internal vhosts must therefore
-  # check the *source address* themselves. Port-forwarded traffic keeps the real client IP,
-  # and there is no real_ip config, so $remote_addr can't be spoofed via headers.
-  internalSources = [
-    "127.0.0.1"
-    "::1"
-    "192.168.0.0/16" # LAN + VLANs; Tailscale subnet-router traffic arrives SNATed from MilesPrower
-    "10.177.0.0/16" # Parents' site over Meraki Auto VPN (not seen by Tailscale; restrict via Meraki site-to-site firewall)
-    "100.64.0.0/10" # Tailscale v4
-    "fd7a:115c:a1e0::/48" # Tailscale v6
-    "fdbe:a276:cdec::/48" # LAN ULA
-    "2600:1700:65a3:700::/60" # AT&T-delegated GUA prefix (MilesPrower sources from it); update if AT&T changes it
-  ];
-
-  internalOnlyConfig = lib.concatMapStrings (src: "allow ${src};\n") internalSources + "deny all;\n";
-
-  # Restrict a vhost to internal sources (anything else gets 403)
-  withInternalOnly =
-    attr:
-    attr
-    // {
-      extraConfig = internalOnlyConfig + (attr.extraConfig or "");
-    };
+  # Shared vhost helpers (see modules/nixos/nginx.nix). RoboServer's 443 is reachable from
+  # the internet, so internal vhosts go through withInternalOnly (coreNginx.internalSources).
+  inherit (config.coreNginx.helpers) withInternalCert withInternalOnly;
 
   # copyparty (RetroNAS file server), served as both retronas.phazonic.lan and retronas.int.<domain>
   copypartyLocation = {
@@ -93,18 +44,57 @@ let
 
 in
 {
-  imports = [ ../../modules/nixos/dreamhost ];
+  imports = [ ../../modules/nixos/nginx.nix ];
 
-  # DNS-01 for these certs goes through DreamHost's v1 API (see modules/nixos/dreamhost)
-  dreamhostAcme.certs = [ "int.${domains.com}" ];
+  coreNginx = {
+    enable = true;
+    domain.core = domains.com;
+    lanDomain = "phazonic.lan";
+    # 80/443 are opened per interface in ./default.nix, not globally
+    openFirewall = false;
+
+    proxies = {
+      # Shlink web UI; the API under /rest/ is added below (same origin as the UI)
+      shlink = {
+        backend = "127.0.0.1:8081";
+        websockets = false;
+      };
+
+      # Same copyparty backend as retronas.phazonic.lan, but with the publicly trusted *.int cert
+      retronas = {
+        backend = "127.0.0.1:3923";
+        websockets = false;
+      };
+
+      # Public, behind Cloudflare
+      ce = {
+        backend = "localhost:10242";
+        internal = false;
+        tls = "cloudflare";
+        domainOverride = domains.xyz;
+        websockets = false;
+      };
+      libhal = {
+        backend = "localhost:3000";
+        internal = false;
+        tls = "cloudflare";
+        domainOverride = domains.xyz;
+        websockets = false;
+      };
+      # Extra locations are added below
+      conan = {
+        backend = "localhost:9300";
+        internal = false;
+        tls = "cloudflare";
+        domainOverride = domains.xyz;
+        websockets = false;
+      };
+    };
+  };
+
+  coreAcme.certs."int.${domains.com}".primaryDomain.wildcard = true;
 
   services.nginx = {
-    enable = true;
-
-    recommendedProxySettings = true;
-    recommendedTlsSettings = true;
-    recommendedOptimisation = true;
-    recommendedGzipSettings = true;
     clientMaxBodySize = "2G";
 
     virtualHosts = {
@@ -126,23 +116,8 @@ in
         };
       });
 
-      "shlink.int.${domains.com}" = withInternalOnly {
-        useACMEHost = "int.${domains.com}";
-        forceSSL = true;
-
-        locations."/" = {
-          proxyPass = "http://127.0.0.1:8081"; # Web UI
-        };
-
-        locations."/rest/".proxyPass = "http://127.0.0.1:8080"; # Shlink API, same origin as the UI
-      };
-
-      # Same copyparty backend as retronas.phazonic.lan, but with the publicly trusted *.int cert
-      "retronas.int.${domains.com}" = withInternalOnly {
-        useACMEHost = "int.${domains.com}";
-        forceSSL = true;
-        locations."/" = copypartyLocation;
-      };
+      # Merged into the shlink proxy above
+      "shlink.int.${domains.com}".locations."/rest/".proxyPass = "http://127.0.0.1:8080"; # Shlink API
 
       "a.int.${domains.com}" = withInternalOnly {
         useACMEHost = "int.${domains.com}";
@@ -155,20 +130,8 @@ in
 
       "${jfrog_domain}".globalRedirect = conan_domain;
 
-      "${ce_domain}" = withCloudflareConfigs {
-        locations."/" = {
-          proxyPass = "http://localhost:10242";
-        };
-      };
-
-      "${libhal_domain}" = withCloudflareConfigs {
-        locations."/" = {
-          proxyPass = "http://localhost:3000";
-        };
-
-      };
-
-      "${conan_domain}" = withCloudflareConfigs {
+      # Merged into the conan proxy above
+      "${conan_domain}" = {
         locations."/ui/" = {
           alias = "/var/conan/data/";
           extraConfig = ''
@@ -179,7 +142,6 @@ in
         };
 
         locations."/" = {
-          proxyPass = "http://localhost:9300";
           #proxyWebsockets = true;
           #extraConfig = ''
           #proxy_set_header Host $host;
@@ -212,34 +174,6 @@ in
       #   forceSSL = true;
       #   locations."/" = { };
       # };
-
-      "_" = {
-        listen = [
-          {
-            addr = "0.0.0.0";
-            port = 80;
-          }
-          {
-            addr = "[::]";
-            port = 80;
-          }
-          {
-            addr = "0.0.0.0";
-            port = 443;
-            ssl = true;
-          }
-          {
-            addr = "[::]";
-            port = 443;
-            ssl = true;
-          }
-        ];
-        extraConfig = "ssl_reject_handshake on;";
-        default = true;
-        locations."/" = {
-          return = 444;
-        };
-      };
     }
     // (builtins.mapAttrs (
       name: cfg:
@@ -252,34 +186,5 @@ in
         )
       )
     ) internalHosts);
-  };
-
-  # ACME/Let's Encrypt configurationz
-  security.acme = {
-    acceptTerms = true;
-    defaults.email = "ma13hew@gmail.com";
-    defaults.server = "https://acme-v02.api.letsencrypt.org/directory";
-
-    certs."int.${domains.com}" = {
-      domain = "int.${domains.com}";
-      extraDomainNames = [
-        "int.${domains.com}"
-        "*.int.${domains.com}"
-      ];
-      group = config.services.nginx.group;
-      reloadServices = [ "nginx" ];
-
-      dnsResolver = "1.1.1.1:53";
-    };
-
-    # certs."${domains.com}" = {
-    #   domain = domains.com;
-    #   extraDomainNames = [ "*.${domains.com}" ];
-    #   # (also add it to dreamhostAcme.certs above)
-    #   group = config.services.nginx.group;
-    #   reloadServices = [ "nginx" ];
-    #
-    #   dnsResolver = "1.1.1.1:53";
-    # };
   };
 }
