@@ -71,11 +71,6 @@ in
         tls = "cloudflare";
         domainOverride = domains.xyz;
       };
-      libhal = {
-        backend = "localhost:3000";
-        tls = "cloudflare";
-        domainOverride = domains.xyz;
-      };
       # Extra locations are added below
       conan = {
         backend = "localhost:9300";
