@@ -7,7 +7,6 @@ let
   matrix_domain = "matrix.${domains.com}";
   libhal_domain = "libhal.${domains.xyz}";
   jfrog_domain = "jfrog.${libhal_domain}";
-  grafana_domain = "grafana.phazonic.lan";
 
   inherit (config.coreNginx.helpers) withCloudflareConfigs;
 in
@@ -22,6 +21,14 @@ in
       # git-libhal.<xyz>
       git-libhal = {
         backend = "127.0.0.1:3000";
+        tls = "cloudflare";
+        domainOverride = domains.xyz;
+        extraConfig = "client_max_body_size 512M;";
+      };
+
+      # teamtracker.<xyz>
+      teamtracker = {
+        backend = "localhost:8080";
         tls = "cloudflare";
         domainOverride = domains.xyz;
         extraConfig = "client_max_body_size 512M;";
