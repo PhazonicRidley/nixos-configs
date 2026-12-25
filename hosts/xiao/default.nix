@@ -26,6 +26,7 @@
       "colima"
       "docker"
       "docker-compose"
+      "conan"
     ];
 
     additionalCasks = [

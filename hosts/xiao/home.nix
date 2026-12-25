@@ -31,7 +31,6 @@
   home.packages = with pkgs; [
     python313Packages.pyocd
     stm32loader
-    conan
 
     # Build tools
     gcc
