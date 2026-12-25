@@ -79,7 +79,7 @@ let
         .${proxy.tls};
 
       # Internal proxies only accept clients from cfg.internalSources
-      withAccess = if proxy.internal then withInternalOnly else lib.id;
+      withAccess = if proxy.internal || proxy.tls == "lanCert" then withInternalOnly else lib.id;
     in
     lib.nameValuePair "${subdomain}.${parent}" (withAccess (withTls vhost));
 in
@@ -175,9 +175,10 @@ in
       type = lib.types.attrsOf config.customLib.types.proxy;
       default = { };
       description = ''
-        Reverse proxies, by name. By default each entry is served at
-        https://<name>.<domain.internalSubDomain>.<domain.core> using the internal ACME
-        wildcard cert; see the proxy type's internal and tls options.
+        Reverse proxies, by name. By default each entry is public, served at
+        https://<name>.<domain.core> with the ACME cert for <domain.core>. Set
+        internal = true for <name>.<domain.internalSubDomain>.<domain.core>, restricted to
+        internalSources; see the proxy type's internal and tls options.
       '';
     };
 

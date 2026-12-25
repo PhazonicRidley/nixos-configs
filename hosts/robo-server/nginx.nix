@@ -13,11 +13,8 @@ let
   inherit (config.coreNginx.helpers) withInternalCert withInternalOnly;
 
   # copyparty (RetroNAS file server), served as both retronas.phazonic.lan and retronas.int.<domain>
-  copypartyLocation = {
-    proxyPass = "http://127.0.0.1:3923";
-  };
 
-  internalHosts = {
+  lanCertHosts = {
     "phazonic.lan" = { };
 
     "ca.phazonic.lan" = {
@@ -36,10 +33,6 @@ let
         };
       };
     };
-
-    "retronas.phazonic.lan" = {
-      locations."/" = copypartyLocation;
-    };
   };
 
 in
@@ -57,37 +50,37 @@ in
       # Shlink web UI; the API under /rest/ is added below (same origin as the UI)
       shlink = {
         backend = "127.0.0.1:8081";
-        websockets = false;
+        internal = true;
       };
 
       # Same copyparty backend as retronas.phazonic.lan, but with the publicly trusted *.int cert
       retronas = {
         backend = "127.0.0.1:3923";
-        websockets = false;
+        internal = true;
+      };
+
+      retronas_lan = {
+        backend = "127.0.0.1:3923";
+        subdomainOverride = "retronas";
+        tls = "lanCert";
       };
 
       # Public, behind Cloudflare
       ce = {
         backend = "localhost:10242";
-        internal = false;
         tls = "cloudflare";
         domainOverride = domains.xyz;
-        websockets = false;
       };
       libhal = {
         backend = "localhost:3000";
-        internal = false;
         tls = "cloudflare";
         domainOverride = domains.xyz;
-        websockets = false;
       };
       # Extra locations are added below
       conan = {
         backend = "localhost:9300";
-        internal = false;
         tls = "cloudflare";
         domainOverride = domains.xyz;
-        websockets = false;
       };
     };
   };
@@ -116,17 +109,13 @@ in
         };
       });
 
-      # Merged into the shlink proxy above
-      "shlink.int.${domains.com}".locations."/rest/".proxyPass = "http://127.0.0.1:8080"; # Shlink API
-
-      "a.int.${domains.com}" = withInternalOnly {
-        useACMEHost = "int.${domains.com}";
-        forceSSL = true;
-      };
       "int.${domains.com}" = withInternalOnly {
         useACMEHost = "int.${domains.com}";
         forceSSL = true;
       };
+
+      # Merged into the shlink proxy above
+      "shlink.int.${domains.com}".locations."/rest/".proxyPass = "http://127.0.0.1:8080"; # Shlink API
 
       "${jfrog_domain}".globalRedirect = conan_domain;
 
@@ -142,14 +131,6 @@ in
         };
 
         locations."/" = {
-          #proxyWebsockets = true;
-          #extraConfig = ''
-          #proxy_set_header Host $host;
-          #proxy_set_header X-Real-IP $remote_addr;
-          #proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-          #proxy_set_header X-Forwarded-Proto $scheme;
-          #proxy_set_header User-Agent $http_user_agent;
-          #'';
           extraConfig = ''
             				client_max_body_size 2G;
             				proxy_request_buffering off;
@@ -161,19 +142,6 @@ in
 
       };
 
-      "retronas" = withInternalCert (withInternalOnly {
-        locations."/" = {
-          extraConfig = ''
-            return 301 $scheme://retronas.phazonic.lan$request_uri;
-          '';
-        };
-      });
-
-      # "${domains.com}" = {
-      #   useACMEHost = domains.com;
-      #   forceSSL = true;
-      #   locations."/" = { };
-      # };
     }
     // (builtins.mapAttrs (
       name: cfg:
@@ -185,6 +153,6 @@ in
           }
         )
       )
-    ) internalHosts);
+    ) lanCertHosts);
   };
 }

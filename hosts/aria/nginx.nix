@@ -22,18 +22,14 @@ in
       # git-libhal.<xyz>
       git-libhal = {
         backend = "127.0.0.1:3000";
-        internal = false;
         tls = "cloudflare";
         domainOverride = domains.xyz;
-        websockets = false;
         extraConfig = "client_max_body_size 512M;";
       };
 
       # matrix.<com>, with the <com> wildcard cert
       matrix = {
         backend = "127.0.0.1:8008";
-        internal = false;
-        websockets = false;
       };
     };
   };

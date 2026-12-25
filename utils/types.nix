@@ -110,9 +110,9 @@ in
           name = "internal";
           type = types.bool;
           data = {
-            default = true;
+            default = false;
             description = ''
-              Whether this proxy is internal-only.
+              Whether this proxy is internal-only (opt in).
               true: <name>.<domain.internalSubDomain>.<domain.core>, and only clients in
               coreNginx.internalSources may connect (everyone else gets 403).
               false: <name>.<domain.core>, open to everyone.
@@ -144,8 +144,8 @@ in
           name = "websockets";
           type = types.bool;
           data = {
-            default = true;
-            description = "Whether to pass websocket upgrades through to the backend.";
+            default = false;
+            description = "Whether to pass websocket upgrades through to the backend (opt in).";
           };
         }
         {
