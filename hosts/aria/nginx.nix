@@ -7,33 +7,6 @@ let
   matrix_domain = "matrix.${domains.com}";
   libhal_domain = "libhal.${domains.xyz}";
   jfrog_domain = "jfrog.${libhal_domain}";
-  teamTrackerDomain = "teamtracker.${domains.xyz}";
-
-  # TODO: Refactor this out as its duplicate code from roboserver's nginx config
-  withCloudflareConfigs =
-    attr:
-    {
-      forceSSL = true;
-      sslCertificate = ../../certs/cloudflare-cert.pem;
-      sslCertificateKey = config.sops.secrets."cloudflare/key".path;
-    }
-    // attr;
-
-  intCert = {
-    sslCertificate = ../../certs/wildcard-internal-lan.crt;
-    sslCertificateKey = config.sops.secrets."lan-cert/key".path;
-  };
-
-  withInternalCert =
-    attr:
-    {
-      enableACME = false;
-      forceSSL = false;
-      addSSL = true;
-      inherit (intCert) sslCertificate sslCertificateKey;
-
-    }
-    // attr;
 
   inherit (config.coreNginx.helpers) withCloudflareConfigs;
 in
@@ -80,25 +53,6 @@ in
         };
       };
 
-<<<<<<< HEAD
-=======
-      "${forgejo_domain}" = withCloudflareConfigs {
-        forceSSL = true;
-        extraConfig = "client_max_body_size 512M;";
-        locations."/".proxyPass = "http://127.0.0.1:3000";
-      };
-
-    
-      "${teamTrackerDomain}" = withCloudflareConfigs {
-        forceSSL = true;
-        extraConfig = "client_max_body_size 512M;";
-
-        locations."/" = {
-          proxyPass = "http://localhost:8080";
-        };
-      };
-
->>>>>>> 00616ad (aria: added teamtracker api backend)
       "${domains.com}" = {
         useACMEHost = domains.com;
         forceSSL = true;
