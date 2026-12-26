@@ -10,7 +10,7 @@ let
 
   # copyparty (RetroNAS file server) still runs on RoboServer
   copyparty = "192.168.20.2:3923";
-  copypartyConfig = "client_max_body_size 2G;";
+  biggerUploadConf = "client_max_body_size 2G;";
 
   # Shared vhost helpers (see modules/nixos/nginx.nix)
   inherit (config.coreNginx.helpers) withInternalCert withInternalOnly;
@@ -66,14 +66,20 @@ in
         retronas = {
           backend = copyparty;
           internal = true;
-          extraConfig = copypartyConfig;
+          extraConfig = biggerUploadConf;
         };
         retronas_lan = {
           backend = copyparty;
           internal = true;
           subdomainOverride = "retronas";
           tls = "lanCert";
-          extraConfig = copypartyConfig;
+          extraConfig = biggerUploadConf;
+        };
+
+        slicer = {
+          backend = "127.0.0.1:6868";
+          internal = true;
+          extraConfig = biggerUploadConf;
         };
       };
   };
