@@ -6,7 +6,6 @@
 let
   matrix_domain = "matrix.${domains.com}";
   libhal_domain = "libhal.${domains.xyz}";
-  jfrog_domain = "jfrog.${libhal_domain}";
 
   inherit (config.coreNginx.helpers) withCloudflareConfigs;
 in

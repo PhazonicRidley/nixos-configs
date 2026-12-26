@@ -11,6 +11,8 @@
     ./hardware-configuration.nix
     ../../modules/nixos/base.nix
     ../../modules/common/secrets.nix
+    ./conan.nix
+    ./conan-sync.nix
     ./forgejo.nix
     ./nginx.nix
     ./synapse.nix
