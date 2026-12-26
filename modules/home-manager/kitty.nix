@@ -84,7 +84,7 @@
   # integration on the remote host. OSC 52 copy works over plain ssh too;
   # the kitten is what makes prompt marks and the terminfo database show up.
   # https://sw.kovidgoyal.net/kitty/kittens/ssh/
-  home.shellAliases.kssh = "kitten ssh";
+  home.shellAliases.ssh = "kitten ssh";
 
   xdg.configFile."kitty/ssh.conf".text = ''
     # Same shell integration as kitty.conf. `inherited` is the kitten default;
@@ -103,9 +103,9 @@
     shell_integration.osc133 = true; # prompt marks: jump to prompt, browse output
   };
 
-  programs.nushell.shellAliases = lib.mkIf config.programs.nushell.enable {
-    kssh = "kitten ssh";
-  };
+  # programs.nushell.shellAliases = lib.mkIf config.programs.nushell.enable {
+  #   kssh = "kitten ssh";
+  # };
 
   # tmux already has `set-clipboard on`. This advertises OSC 52 for kitty even
   # when the remote terminfo has no Ms capability.
