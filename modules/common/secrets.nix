@@ -21,8 +21,8 @@ let
     };
   };
 
-  roboserver_secrets = rec {
-    sopsFile = mkSopsFilePath { dir = "roboserver"; };
+  shlink_secrets = rec {
+    sopsFile = mkSopsFilePath { dir = "shlink"; };
     secrets = {
       "shlink/env" = {
         inherit sopsFile;
@@ -84,6 +84,6 @@ in
     (lib.mkIf config.services.nginx.enable web_secrets.secrets)
     (lib.mkIf config.services.tailscale.enable tailscale_secrets.secrets)
     (lib.mkIf config.services.forgejo.enable forgejo_secrets.secrets)
-    (lib.mkIf (config.virtualisation.oci-containers.containers ? shlink) roboserver_secrets.secrets)
+    (lib.mkIf (config.virtualisation.oci-containers.containers ? shlink) shlink_secrets.secrets)
   ];
 }

@@ -22,6 +22,6 @@ creation_rules:
     key_groups:
       - age: [ *aria ]
   
-  - path_regex: secrets/roboserver\.yaml$
+  - path_regex: secrets/shlink\.yaml$
     key_groups:
-      - age: [ *roboserver ]
+      - age: [ *milesprower, *roboserver ]

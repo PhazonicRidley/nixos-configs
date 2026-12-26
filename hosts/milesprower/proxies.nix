@@ -1,6 +1,6 @@
 # Reverse proxies served by MilesPrower: name -> backend address (host[:port]).
-# Each entry becomes https://<name>.int.<domain>, and RoboServer's DNS points
-# that name at MilesPrower (see hosts/robo-server/dns.nix).
+# Each entry becomes https://<name>.int.<domain>; RoboServer's DNS points all of
+# *.int.<domain> at MilesPrower (see hosts/robo-server/dns.nix).
 #
 # These live here (not on RoboServer) because RoboServer is internet-exposed and
 # must not be able to open connections into the trusted LAN; whoever terminates

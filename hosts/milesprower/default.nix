@@ -8,6 +8,7 @@
   imports = [
     ./hardware-configuration.nix
     ./nginx.nix
+    ./shlinks.nix
     ../../modules/nixos/base.nix
     ../../modules/nixos/avahi.nix
     ../../modules/common/secrets.nix
