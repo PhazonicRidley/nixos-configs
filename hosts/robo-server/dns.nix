@@ -6,22 +6,23 @@ let
   serverV4 = "192.168.20.2";
   serverV6 = "fdbe:a276:cdec:20::2";
 
-  # MilesPrower serves these reverse proxies itself (no ULA, so IPv4 only)
+  # MilesPrower serves everything internal (no ULA, so IPv4 only)
   milesProwerV4 = "192.168.67.4";
-  proxyFqdns = map (name: "${name}.${intDomain}") (
-    builtins.attrNames (import ../milesprower/proxies.nix)
-  );
 
-  # Names that resolve to RoboServer (A + AAAA)
-  intDomain = "int.phazonicridley.com";
+  # Names that resolve to RoboServer (A + AAAA). Subdomains are included, and the most
+  # specific name wins.
   serverNames = [
-    "${intDomain}"
-    "sh"
-    "retronas"
+    "retronas" # RetroNAS itself (file shares); its web UI names are under milesNames
     "retronas.lan"
-    "lan"
-    "internal"
     "mc.phazonicridley.com"
+  ];
+
+  # Names that resolve to MilesPrower's nginx (A only)
+  milesNames = [
+    "int.phazonicridley.com"
+    "sh"
+    "lan" # phazonic.lan, ca.phazonic.lan, retronas.phazonic.lan
+    "internal"
   ];
 in
 {
@@ -41,17 +42,17 @@ in
           "/${name}/${serverV4}"
           "/${name}/${serverV6}"
         ]) serverNames
-        ++ map (fqdn: "/${fqdn}/${milesProwerV4}") proxyFqdns
+        ++ map (name: "/${name}/${milesProwerV4}") milesNames
         ++ [
           "/att/192.168.1.254"
         ];
 
       # att has no IPv6 address, so answer its AAAA queries locally (empty answer) instead of forwarding upstream.
-      # Same for voron2 and the MilesPrower proxies (which would otherwise also fall through to RoboServer's wildcard v6)
+      # Same for the MilesPrower names.
       local = [
         "/att/"
       ]
-      ++ map (fqdn: "/${fqdn}/") proxyFqdns;
+      ++ map (name: "/${name}/") milesNames;
 
       listen-address = [
         "127.0.0.1"

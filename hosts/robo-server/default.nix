@@ -11,9 +11,7 @@
   imports = [
     ./hardware-configuration.nix
     ./systemd.nix
-    ./nginx.nix
     ./dns.nix
-    ./shlinks.nix
     ./minecraft.nix
     ./dmz-host.nix
     #./ddns.nix

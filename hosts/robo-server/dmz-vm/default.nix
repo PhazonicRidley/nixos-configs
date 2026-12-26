@@ -3,6 +3,8 @@ let
   vmUser = "qemu";
 in
 {
+  imports = [ ./services.nix ];
+
   networking.hostName = "roboserver-dmz";
   microvm = {
     vcpu = 8; # idle vCPUs cost nothing
@@ -16,6 +18,35 @@ in
         source = "/nix/store";
         mountPoint = "/nix/.ro-store";
         proto = "virtiofs";
+        readOnly = true;
+      }
+      {
+        tag = "ce-compilers";
+        source = "/home/phazonic/camdrive/godbolt";
+        mountPoint = "/opt/compiler-explorer";
+        proto = "virtiofs";
+        readOnly = true;
+      }
+      {
+        tag = "ce-config";
+        source = "/home/phazonic/compiler_explorer/etc-config";
+        mountPoint = "/srv/ce/etc-config";
+        proto = "virtiofs";
+        readOnly = true;
+      }
+    ];
+
+    # Disk images in /var/lib/microvms/roboserver-dmz on the host. Everything else in the VM is in RAM.
+    volumes = [
+      {
+        image = "docker.img";
+        mountPoint = "/var/lib/docker";
+        size = 20480;
+      }
+      {
+        image = "ce-storage.img"; # saved short links
+        mountPoint = "/srv/ce/storage-data";
+        size = 256;
       }
     ];
 
@@ -65,6 +96,8 @@ in
     wget
     tcpdump
     dnsutils
+    docker
+    htop
   ];
 
   services.openssh = {

@@ -1,5 +1,7 @@
 { pkgs, ... }:
-
+let
+  vmUser = "qemu";
+in
 {
 
   virtualisation.oci-containers = {
@@ -32,26 +34,39 @@
       };
     };
 
-    # TODO: Redo CE's infra. Only compilers are bind-mounted (camdrive/godbolt ->
-    # /opt/compiler-explorer); conan libraries (/root/.conan2, /opt/full_deploy) land
-    # in the container's writable layer (~29G and growing). Mount those too, and
-    # declare ce in virtualisation.oci-containers instead of `docker start`ing a
-    # hand-made container. ce_test (~68G) has the same problem.
-    compiler-explorer = {
-      description = "Compiler Explorer (ce) docker container";
+    # Run by hand: systemctl start buildCe
+    buildCe = {
+      description = "Build CE locally on host, then copy it to the DMZ VM";
       after = [
         "docker.service"
         "network-online.target"
       ];
       requires = [ "docker.service" ];
-      wants = [ "network-online.target" ];
-      wantedBy = [ "multi-user.target" ];
+      wants = [
+        "network-online.target"
+        "multi-user.target"
+      ];
+      path = [
+        pkgs.docker
+        pkgs.openssh
+      ];
       serviceConfig = {
         Type = "oneshot";
-        RemainAfterExit = true;
-        ExecStart = "${pkgs.docker}/bin/docker start ce";
-        ExecStop = "${pkgs.docker}/bin/docker stop ce";
+        User = "phazonic"; # its SSH key can log in to the VM
+        WorkingDirectory = "/home/phazonic/compiler_explorer";
       };
+      # The VM gets a new SSH host key on every boot, so don't check or save it
+      script = ''
+        set -euo pipefail
+        vm() {
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null ${vmUser}@192.168.20.3 "$@"
+        }
+        tag=$(date +%m%d%Y)
+        docker build -t "compiler-explorer:$tag" -t compiler-explorer:current .
+        docker save compiler-explorer:current | vm sudo docker load
+        vm sudo systemctl restart docker-ce
+      '';
     };
+
   };
 }
