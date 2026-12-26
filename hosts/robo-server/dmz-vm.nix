@@ -1,4 +1,7 @@
-{ ... }:
+{ pkgs, ... }:
+let
+  vmUser = "qemu";
+in
 {
   networking.hostName = "roboserver-dmz";
   microvm = {
@@ -52,13 +55,36 @@
     };
   };
 
-  imports = [
-    ../../modules/nixos/base.nix
+  time.timeZone = "America/Los_Angeles";
+  i18n.defaultLocale = "en_US.UTF-8";
+
+  programs.zsh.enable = true;
+
+  environment.systemPackages = with pkgs; [
+    vim
+    wget
+    tcpdump
+    dnsutils
   ];
 
-  openssh.authorizedKeys.keys = [
-    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINgFpBjoDEVwG25M8hHf10tzJXKRfnKLC/2o3nqr9d61 phazonic@Xiao"
-  ];
+  services.openssh = {
+    enable = true;
+    settings.PasswordAuthentication = false;
+  };
+
+  users.users."${vmUser}" = {
+    isNormalUser = true;
+    shell = pkgs.zsh;
+    extraGroups = [ "wheel" ];
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINgFpBjoDEVwG25M8hHf10tzJXKRfnKLC/2o3nqr9d61 phazonic@Xiao"
+    ];
+  };
+  # Key-only user with no password to give sudo
+  security.sudo.wheelNeedsPassword = false;
+
+  # Home is empty on every boot; without a .zshrc, zsh opens its setup wizard at login
+  systemd.tmpfiles.rules = [ "f /home/${vmUser}/.zshrc 0644 ${vmUser} users -" ];
 
   system.stateVersion = "27.05";
 }

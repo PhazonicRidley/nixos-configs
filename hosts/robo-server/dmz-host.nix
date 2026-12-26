@@ -14,7 +14,10 @@ in
 {
   imports = [ inputs.microvm.nixosModules.host ];
 
-  microvm.vms.roboserver-dmz.config = import ./dmz-vm.nix;
+  microvm.vms.roboserver-dmz = {
+    config = import ./dmz-vm.nix;
+    specialArgs = { inherit inputs; };
+  };
 
   networking.networkmanager.unmanaged = [ "interface-name:${tap}" ];
 
