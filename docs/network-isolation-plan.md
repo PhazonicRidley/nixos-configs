@@ -33,6 +33,8 @@ between VLANs.
 | Light internal services (shlink, CA download, `int.` vhosts) | **MilesPrower** | Gets internal things off the exposed host. |
 | dnsmasq | **RoboServer and MilesPrower (HA)** | See [DNS HA](#dns-ha). |
 | Tailscale | MilesPrower (already) | |
+| Forgejo (possible) | **DMZ VM, or its own small VM** | Internet-facing. See [Forgejo](#forgejo-possible). |
+| PancakeSlicer (planned) | **MilesPrower first**; hardened container on the RoboServer host if Miles can't cope | Internal only. See [PancakeSlicer](#pancakeslicer-planned). |
 
 ## DMZ VM networking: routed TAP + proxy ARP (no bridge, no NAT)
 
@@ -137,6 +139,22 @@ microvm = {
 - Raising the ceiling while running is manual (virtio-mem via the hypervisor). Otherwise change `mem` and restart.
 - Without Minecraft: expect about 0.6 GB idle and a ~2–3 GB ceiling. With Minecraft
   the VM would need ~10 GB (~60% of RAM), which is why Minecraft stays out.
+- With Forgejo in the VM, raise the ceiling to about 4 GB (`mem = 4096`).
+
+### If everything lands on RoboServer
+
+Rough peaks (estimates, except Minecraft's, which follows from its settings):
+
+| Workload | Peak |
+|---|---|
+| Minecraft | ~7.5 GB |
+| DMZ VM with Forgejo | ~4 GB |
+| PancakeSlicer | 2–4 GB (guess; measure on MilesPrower) |
+| Host and RetroNAS VM | ~1.5–2 GB |
+| **Total** | **~15–17.5 GB of 16 GB** |
+
+The peaks rarely coincide, but there is no margin. Cap the slicer's memory so it
+fails instead of Minecraft. A Forgejo Actions runner on top of this would need more RAM.
 
 ## Minecraft
 
@@ -168,6 +186,86 @@ microvm = {
 - Avoid double caching: use direct I/O (`cache=none`) for its disks.
 - **Caveat:** a VM doesn't protect the NAS from a compromised *host* (see below).
   That's acceptable if its contents are recoverable (ROMs, game files).
+
+## Forgejo (possible)
+
+- **Cost:** the VM's overhead is already paid for, so Forgejo adds only its own usage
+  (estimate: a few hundred MB). The docs give no RAM figures.
+- **Which VM (undecided):** CE runs arbitrary code, so whoever takes over the DMZ VM
+  also gets Forgejo's repos, tokens and password hashes.
+  - Mostly public code or mirrors: share the DMZ VM.
+  - Private repos or credentials that matter: its own small VM (~+0.2–0.45 GB).
+- **Settings:** SQLite and a smaller `twoqueue` cache suit low activity. Keep repos and
+  the database on a virtual disk, not a shared host folder.
+- **Crawlers:** require sign-in where possible, and disallow `/*/*/archive/` in
+  `robots.txt` (archives are generated on demand and use disk).
+- **Actions runner:** it runs code by design. If CI is wanted, give the runner its own VM
+  with CPU and RAM caps, and limit who can run jobs.
+
+## PancakeSlicer (planned)
+
+Based on reading its docs and server source (December 2026, around v0.6.0). Nothing here
+has been tested.
+
+### Stage 1: MilesPrower
+
+Miles can already reach the printers, so Send and live status should work with no
+network changes.
+
+- Port `127.0.0.1:6868`, behind nginx as `slicer.int.phazonicridley.com`, internal only.
+  nginx needs response buffering off, large uploads (512 MB) and long timeouts (40 min).
+- `ORCA_WEB_MAX_JOBS=1`, `ORCA_WEB_BEARER_TOKEN` from sops, a container memory limit,
+  and a pinned image version.
+- Save printers as `https://<name>.int.phazonicridley.com`, never by IP, so they keep
+  working after a move. Include `https://`: without it PancakeSlicer assumes `http://`
+  and doesn't follow redirects.
+- `ORCA_WEB_PRINTER_NETWORK=192.168.67.4`, because those names resolve to Miles. The
+  container may need `--add-host` entries to resolve them.
+- Back up `/data` (projects and profiles).
+- **Test:** slice the largest real model with real settings; watch time and peak memory.
+  Slow is acceptable. Running out of memory isn't, because Miles also runs the proxies
+  and Tailscale routing.
+
+### Stage 2: RoboServer, only if Miles can't cope
+
+**Not before the DMZ VM exists.** Until then, public code runs on the host that would
+get access to Miles. If the slicer has to move earlier, download G-code and upload it by hand.
+
+```
+browser → Miles nginx (slicer.int) → PancakeSlicer on RoboServer (192.168.20.2)
+                                          │ https://<printer>.int…
+                                          ▼
+                       Miles nginx :443 (upload and status paths only) → printer
+```
+
+Hardened container on the host, not in the DMZ VM: someone who escaped CE could
+otherwise tamper with G-code. Drop all capabilities, `no-new-privileges`, read-only root
+except `/data` and `/tmp`, and memory, CPU and PID limits. Only `192.168.67.4` may reach
+its port (`DOCKER-USER` rule, since published ports skip the NixOS firewall).
+
+This needs **one exception to "the DMZ may not initiate traffic to the LAN"**, limited at each hop:
+
+1. **Router:** `192.168.20.2` → `192.168.67.4`, TCP 443 only.
+2. **RoboServer:** only the slicer container may use it. Docker masquerades container
+   traffic as `192.168.20.2`, so without a `DOCKER-USER` rule Minecraft would match the
+   router exception too. The DMZ VM (`.3`) gets no exception.
+3. **Miles nginx:** from `192.168.20.2`, allow only these paths on the printer vhosts,
+   and deny every other vhost (especially `ha`). `coreNginx.internalSources` currently
+   covers all of `192.168.0.0/16`, which includes RoboServer.
+   - `/server/files/upload`
+   - `/server/info`, `/server/files/metadata`
+   - `/printer/objects/list`, `/printer/objects/query`
+
+**Remaining risk:** a compromised slicer container or host could upload tampered G-code,
+start a print (`print=true`) or write to Moonraker's `config` root. nginx filters paths,
+not form fields. A small upload filter on Miles could force `print=false` and `root=gcodes`.
+
+**Rejected:**
+
+- *Remote slicing worker:* PancakeSlicer has none, and it checks the engine binary's
+  hash, so a wrapper means maintaining a patch.
+- *Polling daemon on Miles:* needs no exception, but sends show as failed and there is no
+  live status. The fallback if the exception ever becomes unacceptable.
 
 ## Concepts (reference)
 
@@ -234,6 +332,8 @@ The goal is that taking either server offline doesn't break name resolution.
 4. Harden the Minecraft container.
 5. Build the RetroNAS VM on the gaming VLAN. Drop the host's IP on the gaming VLAN.
 
+PancakeSlicer stage 1 doesn't depend on any of this. Stage 2 and Forgejo come after step 3.
+
 ## References
 
 - [microvm.nix: network interfaces](https://astro.github.io/microvm.nix/interfaces.html)
@@ -250,4 +350,9 @@ The goal is that taking either server offline doesn't break name resolution.
 - [itzg docker-minecraft-server: JVM options](https://docker-minecraft-server.readthedocs.io/en/latest/configuration/jvm-options/)
 - [JEP 346: Promptly return unused committed memory from G1](https://openjdk.org/jeps/346)
 - [DNSpooq: seven vulnerabilities in dnsmasq (Tenable)](https://www.tenable.com/blog/dnspooq-seven-vulnerabilities-identified-in-dnsmasq)
+- [PancakeSlicer](https://github.com/ZimengXiong/PancakeSlicer) and its [self-hosting docs](https://pancake.cooking/self-hosted/)
+- [Moonraker: file upload API](https://github.com/Arksine/moonraker/blob/master/docs/external_api/file_manager.md)
+- [Forgejo: recommended settings](https://forgejo.org/docs/latest/admin/setup/recommendations/)
+- [Forgejo: Actions security](https://forgejo.org/docs/latest/admin/actions/security/)
+- [Forgejo: search engines and `robots.txt`](https://forgejo.org/docs/latest/admin/advanced/search-engines/)
 - [What is a DMZ in networking (TechTarget)](https://www.techtarget.com/cybersecurity/definition/What-is-a-DMZ-in-networking)
