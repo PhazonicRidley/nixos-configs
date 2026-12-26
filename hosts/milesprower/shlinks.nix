@@ -8,7 +8,7 @@ in
 
     containers = {
       shlink = {
-        image = "ghcr.io/shlinkio/shlink:stable";
+        image = "shlinkio/shlink:stable";
         ports = [ "127.0.0.1:8080:8080" ];
         volumes = [ "shlink-data:/etc/shlink/data" ]; # SQLite DB lives here
         environment = {
@@ -20,7 +20,7 @@ in
       };
 
       shlink-web = {
-        image = "ghcr.io/shlinkio/shlink-web-client:latest";
+        image = "shlinkio/shlink-web-client:latest";
         ports = [ "127.0.0.1:8081:8080" ];
         environment = {
           SHLINK_SERVER_URL = "https://shlink.int.phazonicridley.com";
