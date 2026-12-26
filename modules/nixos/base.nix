@@ -70,6 +70,7 @@
     tcpdump
     home-manager
     dnsutils
+    compose2nix
   ];
 
   # Home-manager integration
