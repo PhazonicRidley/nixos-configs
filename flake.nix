@@ -54,6 +54,11 @@
     vscode-server = {
       url = "github:nix-community/nixos-vscode-server";
     };
+
+    microvm = {
+      url = "github:microvm-nix/microvm.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =

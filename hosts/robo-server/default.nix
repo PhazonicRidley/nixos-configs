@@ -15,6 +15,7 @@
     ./dns.nix
     ./shlinks.nix
     ./minecraft.nix
+    ./dmz-host.nix
     #./ddns.nix
     ../../modules/nixos/base.nix
     ../../modules/nixos/avahi.nix
