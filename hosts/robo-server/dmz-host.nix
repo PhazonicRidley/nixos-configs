@@ -20,6 +20,13 @@ in
     specialArgs = { inherit inputs domains; };
   };
 
+  # The only secret the VM gets, handed over at boot (microvm.credentialFiles in ./dmz-vm)
+  sops.secrets."dmz/cloudflare-key" = {
+    sopsFile = ../../secrets/web.yaml;
+    key = "cloudflare/key";
+    owner = "microvm"; # QEMU runs as this user
+  };
+
   networking.networkmanager.unmanaged = [ "interface-name:${tap}" ];
 
   # Runs after the TAP exists and before the VM boots

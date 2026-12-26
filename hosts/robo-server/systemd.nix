@@ -44,7 +44,6 @@ in
       requires = [ "docker.service" ];
       wants = [
         "network-online.target"
-        "multi-user.target"
       ];
       path = [
         pkgs.docker
@@ -65,6 +64,7 @@ in
         docker build -t "compiler-explorer:$tag" -t compiler-explorer:current .
         docker save compiler-explorer:current | vm sudo docker load
         vm sudo systemctl restart docker-ce
+        vm sudo docker image prune -f
       '';
     };
 

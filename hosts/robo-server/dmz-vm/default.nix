@@ -3,10 +3,16 @@ let
   vmUser = "qemu";
 in
 {
-  imports = [ ./services.nix ];
+  imports = [
+    ./services.nix
+    ./nginx.nix
+  ];
 
   networking.hostName = "roboserver-dmz";
   microvm = {
+    # Cloudflare origin cert key, decrypted by the host (sops.secrets in ../dmz-host.nix)
+    credentialFiles.cloudflare-key = "/run/secrets/dmz/cloudflare-key";
+
     vcpu = 8; # idle vCPUs cost nothing
     mem = 5120; # ceiling, not a reservation, once balloon is on
     balloon = true; # also enables free page reporting (QEMU / cloud-hypervisor / crosvm)
