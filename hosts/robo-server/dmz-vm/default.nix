@@ -54,6 +54,11 @@ in
         mountPoint = "/srv/ce/storage-data";
         size = 256;
       }
+      {
+        image = "ssh-keys.img"; # keeps the VM's SSH identity across restarts
+        mountPoint = "/var/lib/ssh-keys";
+        size = 64;
+      }
     ];
 
     interfaces = [
@@ -109,6 +114,12 @@ in
   services.openssh = {
     enable = true;
     settings.PasswordAuthentication = false;
+    hostKeys = [
+      {
+        type = "ed25519";
+        path = "/var/lib/ssh-keys/ssh_host_ed25519_key";
+      }
+    ];
   };
 
   users.users."${vmUser}" = {
