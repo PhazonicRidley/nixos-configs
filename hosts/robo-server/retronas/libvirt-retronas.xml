@@ -1,0 +1,61 @@
+<domain type='kvm'>
+    <name>@vmName@</name>
+    <uuid>5d0c1f0e-6b7a-4c52-9e0b-3f1d2a9c6969</uuid>
+    <memory unit='MiB'>4096</memory>
+    <vcpu>2</vcpu>
+    <os>
+        <type arch='x86_64' machine='q35'>hvm</type>
+    </os>
+    <features>
+        <acpi />
+        <apic />
+    </features>
+    <cpu mode='host-passthrough' />
+    <memoryBacking>
+        <source type='memfd' />
+        <access mode='shared' />
+    </memoryBacking>
+    <devices>
+        <emulator>/run/libvirt/nix-emulators/qemu-kvm</emulator>
+        <disk type='file' device='disk'>
+            <driver name='qemu' type='qcow2' cache='none' discard='unmap' />
+            <source file='@disk@' />
+            <target dev='vda' bus='virtio' />
+        </disk>
+        <disk type='file' device='disk'>
+            <driver name='qemu' type='raw' />
+            <source file='@seed@'>
+                <seclabel model='dac' relabel='no' />
+            </source>
+            <target dev='vdb' bus='virtio' />
+            <readonly />
+        </disk>
+        <!-- Own MAC and IP on the gaming VLAN. RoboServer itself can't reach the VM through this. -->
+        <interface type='direct'>
+            <mac address='52:54:00:69:69:01' />
+            <source dev='@iface@' mode='bridge' />
+            <model type='virtio' />
+        </interface>
+        <channel type='unix'>
+            <target type='virtio' name='org.qemu.guest_agent.0' />
+        </channel>
+        <console type='pty' />
+        <!-- Unused, but Debian's GRUB reboots in a loop without one (Debian bug 1111240) -->
+        <video>
+            <model type='vga' />
+        </video>
+        <rng model='virtio'>
+            <backend model='random'>/dev/urandom</backend>
+        </rng>
+        <!-- Hands unused memory back to the host -->
+        <memballoon model='virtio' freePageReporting='on' />
+
+        <!-- Stores/Mounts -->
+        <filesystem type='mount' accessmode='passthrough'>
+            <driver type='virtiofs' />
+            <source dir='@nasGameDir@' />
+            <!-- A name, not a path: the VM mounts it on /data/retronas (runcmd in default.nix) -->
+            <target dir='games' />
+        </filesystem>
+    </devices>
+</domain>

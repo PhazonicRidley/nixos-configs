@@ -62,6 +62,7 @@
           bazelbuild.vscode-bazel
           grafana.grafana-alloy
           eamodio.gitlens
+          redhat.vscode-xml
         ]
         ++ pkgs.vscode-utils.extensionsFromVscodeMarketplace [
           {

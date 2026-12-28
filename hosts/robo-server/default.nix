@@ -14,6 +14,7 @@
     ./dns.nix
     ./minecraft.nix
     ./dmz-host.nix
+    ./retronas
     #./ddns.nix
     ../../modules/nixos/base.nix
     ../../modules/nixos/avahi.nix
