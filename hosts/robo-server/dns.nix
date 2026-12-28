@@ -1,27 +1,28 @@
 {
   lib,
+  domains,
   ...
 }:
 let
+  com = domains.com;
   serverV4 = "192.168.20.2";
-  serverV6 = "fdbe:a276:cdec:20::2";
+  serverV6 = "fdbe:a276:cdec:9120::2";
 
-  # MilesPrower serves everything internal (no ULA, so IPv4 only)
+  # MilesPrower serves everything internal
   milesProwerV4 = "192.168.67.4";
+  milesProwerV6 = "fdbe:a276:cdec:9167::4";
 
   # Names that resolve to RoboServer (A + AAAA). Subdomains are included, and the most
   # specific name wins.
   serverNames = [
-    "retronas" # RetroNAS itself (file shares); its web UI names are under milesNames
-    "retronas.lan"
-    "mc.phazonicridley.com"
+    "mc.${com}"
   ];
 
-  # Names that resolve to MilesPrower's nginx (A only)
+  # Names that resolve to MilesPrower's nginx (A + AAAA)
   milesNames = [
-    "int.phazonicridley.com"
+    "int.${com}"
     "sh"
-    "lan" # phazonic.lan, ca.phazonic.lan, retronas.phazonic.lan
+    "lan" # *.phazonic.lan
     "internal"
   ];
 in
@@ -42,13 +43,17 @@ in
           "/${name}/${serverV4}"
           "/${name}/${serverV6}"
         ]) serverNames
-        ++ map (name: "/${name}/${milesProwerV4}") milesNames
+        ++ lib.concatMap (name: [
+          "/${name}/${milesProwerV4}"
+          "/${name}/${milesProwerV6}"
+        ]) milesNames
         ++ [
           "/att/192.168.1.254"
+          "/retronas/192.168.69.69"
         ];
 
       # att has no IPv6 address, so answer its AAAA queries locally (empty answer) instead of forwarding upstream.
-      # Same for the MilesPrower names.
+      # The MilesPrower names have both; this keeps any other query type for them from going upstream.
       local = [
         "/att/"
       ]

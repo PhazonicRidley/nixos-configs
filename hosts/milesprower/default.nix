@@ -56,7 +56,12 @@
           autoconnect-priority = 100;
         };
         match.interface-name = "en*";
-        ipv4.method = "auto";
+        # Static: DNS points here, so don't depend on DHCP
+        ipv4 = {
+          method = "manual";
+          address1 = "192.168.67.4/26";
+          gateway = "192.168.67.1";
+        };
         ipv6 = {
           method = "auto";
           address1 = "fdbe:a276:cdec:9167::4/64";

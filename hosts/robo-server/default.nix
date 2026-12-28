@@ -90,11 +90,15 @@
           autoconnect-priority = 100;
         };
         match.interface-name = "en*";
-        ipv4.method = "auto";
+        # Static: VLAN 20 has no DHCP server
+        ipv4 = {
+          method = "manual";
+          address1 = "192.168.20.2/28";
+          gateway = "192.168.20.1";
+        };
         ipv6 = {
           method = "auto";
-          address1 = "fdbe:a276:cdec:20::2/64";
-          ip6-privacy = 0; # no temporary addresses
+          address1 = "fdbe:a276:cdec:9120::2/64";
           addr-gen-mode = "stable-privacy";
         };
       };
