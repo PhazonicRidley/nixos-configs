@@ -47,6 +47,23 @@
         "1.1.1.1"
         "8.8.8.8"
       ];
+
+      ensureProfiles.profiles.lan = {
+        connection = {
+          id = "lan";
+          type = "ethernet";
+          autoconnect = true;
+          autoconnect-priority = 100;
+        };
+        match.interface-name = "en*";
+        ipv4.method = "auto";
+        ipv6 = {
+          method = "auto";
+          address1 = "fdbe:a276:cdec:67::4/64";
+          addr-gen-mode = "stable-privacy";
+        };
+      };
+
     };
 
     hostName = "MilesPrower";
