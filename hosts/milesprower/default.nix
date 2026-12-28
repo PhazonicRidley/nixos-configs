@@ -59,7 +59,7 @@
         ipv4.method = "auto";
         ipv6 = {
           method = "auto";
-          address1 = "fdbe:a276:cdec:67::4/64";
+          address1 = "fdbe:a276:cdec:9167::4/64";
           addr-gen-mode = "stable-privacy";
         };
       };
