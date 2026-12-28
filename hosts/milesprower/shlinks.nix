@@ -14,6 +14,7 @@ in
         environment = {
           DEFAULT_DOMAIN = shortDomain;
           IS_HTTPS_ENABLED = "false";
+          SHORT_URL_TRAILING_SLASH = "true";
         };
         # Contains: INITIAL_API_KEY=<uuid>   (only applied on first boot with an empty DB)
         environmentFiles = [ config.sops.secrets."shlink/env".path ];
@@ -25,6 +26,7 @@ in
         environment = {
           SHLINK_SERVER_URL = "https://shlink.int.phazonicridley.com";
           SHLINK_SERVER_NAME = "Shlink";
+          SHORT_URL_TRAILING_SLASH = "true";
         };
         # Contains: SHLINK_SERVER_API_KEY=<same uuid>
         # Drop this line to add the server manually in the UI instead.
