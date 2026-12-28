@@ -77,6 +77,12 @@
         xyz = "phazonicridley.xyz";
       };
 
+      forAllSystems =
+        f:
+        nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ] (
+          system: f nixpkgs.legacyPackages.${system}
+        );
+
       # Helper for standalone home-manager.
       # With --impure, the user/home are taken from $USER/$HOME so these dotfiles
       # work for any account (including root). Pure evaluation sees empty env
@@ -211,5 +217,14 @@
         "phazonic@darwin" = mkHome { system = "aarch64-darwin"; };
         "phazonic@linux-arm" = mkHome { system = "aarch64-linux"; };
       };
+
+      devShells = forAllSystems (pkgs: {
+        default = pkgs.mkShell {
+          name = "nixos-configs";
+          packages = [ pkgs.ansible ];
+          ANSIBLE_CALLBACK_RESULT_FORMAT = "yaml";
+        };
+      });
+
     };
 }
