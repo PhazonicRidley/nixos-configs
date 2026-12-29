@@ -81,6 +81,11 @@ in
           internal = true;
           extraConfig = biggerUploadConf;
         };
+
+        deluge = {
+          backend = "127.0.0.1:8112";
+          internal = true;
+        };
       };
   };
 
@@ -90,16 +95,6 @@ in
   services.nginx.virtualHosts = {
     # Short links: browsers opening the bare host go to the web UI, the rest is Shlink
     "sh" = withInternalCert (withInternalOnly {
-      locations."= /" = {
-        proxyPass = "http://127.0.0.1:8080";
-        recommendedProxySettings = true;
-        extraConfig = ''
-          if ($http_accept ~* "text/html") {
-            return 301 https://shlink.${intDomain};
-          }
-        '';
-      };
-
       locations."/" = {
         proxyPass = "http://127.0.0.1:8080";
         recommendedProxySettings = true;

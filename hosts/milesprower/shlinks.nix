@@ -15,6 +15,7 @@ in
           DEFAULT_DOMAIN = shortDomain;
           IS_HTTPS_ENABLED = "false";
           SHORT_URL_TRAILING_SLASH = "true";
+          DEFAULT_BASE_URL_REDIRECT = "https://shlink.int.phazonicridley.com";
         };
         # Contains: INITIAL_API_KEY=<uuid>   (only applied on first boot with an empty DB)
         environmentFiles = [ config.sops.secrets."shlink/env".path ];
