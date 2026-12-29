@@ -73,6 +73,23 @@
         "1.1.1.1"
         "8.8.8.8"
       ];
+
+      ensureProfiles.profiles.lan = {
+        connection = {
+          id = "lan";
+          type = "ethernet";
+          autoconnect = true;
+          autoconnect-priority = 100;
+        };
+        match.interface-name = "en*";
+        # Static: VLAN 20 has no DHCP server
+        ipv4.method = "auto";
+        ipv6 = {
+          method = "auto";
+          address1 = "fdbe:a276:cdec:7720::3/64";
+          addr-gen-mode = "stable-privacy";
+        };
+      };
     };
 
     hostName = "JamesPi";
