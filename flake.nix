@@ -13,7 +13,9 @@
     disko.url = "github:nix-community/disko";
 
     nixos-raspberrypi = {
-      url = "github:nvmd/nixos-raspberrypi/main";
+      # Pinned to a release, so `nix flake update` doesn't change the Pi's kernel.
+      # To update: pick a newer tag from https://github.com/nvmd/nixos-raspberrypi/tags
+      url = "github:nvmd/nixos-raspberrypi/v1.20261209.0";
     };
 
     home-manager = {
@@ -221,7 +223,10 @@
       devShells = forAllSystems (pkgs: {
         default = pkgs.mkShell {
           name = "nixos-configs";
-          packages = [ pkgs.ansible ];
+          packages = with pkgs; [
+            ansible
+            nixos-rebuild
+          ];
           ANSIBLE_CALLBACK_RESULT_FORMAT = "yaml";
         };
       });

@@ -20,6 +20,13 @@
   boot.loader.systemd-boot.enable = lib.mkForce false;
   boot.loader.efi.canTouchEfiVariables = lib.mkForce false;
 
+  # Take the kernel straight from the flake: pkgs.linuxPackages_rpi3 (the module's
+  # default) is rebuilt with our nixpkgs, which misses the binary cache.
+  boot.kernelPackages =
+    inputs.nixos-raspberrypi.packages.${pkgs.stdenv.hostPlatform.system}.linuxPackages_rpi3;
+
+  boot.extraModprobeConfig = "install tls ${pkgs.coreutils}/bin/false";
+
   # The kernel is built against nixos-raspberrypi's pinned 26.05 nixpkgs
   # (cached), while the system is unstable. Unstable reads these defaults from
   # attrs (kernel.buildDTBs, kernel.target) that the 26.05 kernel lacks, so set
