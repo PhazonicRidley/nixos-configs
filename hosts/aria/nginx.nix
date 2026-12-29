@@ -62,7 +62,10 @@ in
             };
           in
           ''
-            add_header Content-Type application/json;
+            types {
+              application/json json;
+            }
+            default_type application/json;
             return 200 '${builtins.toJSON body}';
           '';
 
@@ -78,10 +81,13 @@ in
             };
           in
           ''
-              				add_header Content-Type application/json;
-              				add_header Access-Control-Allow-Origin *;
-              				return 200 '${builtins.toJSON body}';
-            			   '';
+            add_header Access-Control-Allow-Origin *;
+            types {
+                application/json json;
+            }
+            default_type application/json;
+            return 200 '${builtins.toJSON body}';
+          '';
 
         locations."/" = {
           return = "404";

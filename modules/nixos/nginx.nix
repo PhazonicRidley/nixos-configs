@@ -117,7 +117,6 @@ in
         "100.64.0.0/10" # Tailscale v4
         "fd7a:115c:a1e0::/48" # Tailscale v6
         "fdbe:a276:cdec::/48" # LAN ULA
-        "2600:1700:65a3:700::/60" # AT&T-delegated GUA prefix (MilesPrower sources from it); update if AT&T changes it
       ];
       description = ''
         Addresses/CIDRs allowed by withInternalOnly (and so by internal proxies).
