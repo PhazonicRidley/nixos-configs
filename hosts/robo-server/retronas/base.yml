@@ -1,0 +1,81 @@
+---
+# Installs RetroNAS and the services below in the VM. Safe to run again:
+#   nix shell nixpkgs#ansible -c ansible-playbook -i <VM's IP>, -u debian playbook.yml
+#
+# Listed but missing: installed. Already there: left alone, settings included.
+# Not listed: never touched, so taking a service off the list doesn't uninstall it.
+- name: Base RetroNAS Install
+  become: true
+  hosts: retronas-vm
+  # Sets retronas_root
+  roles: [retronas_common]
+  vars:
+    # RetroNAS's install_<name>.yml, and a file that exists once it's installed
+    services:
+      filesystems: /usr/sbin/mkfs.exfat
+      cockpit: /usr/lib/systemd/system/cockpit.socket
+      samba: /usr/sbin/smbd
+      deluge: /usr/bin/deluged
+
+  tasks:
+    - name: Download RetroNAS's install script
+      ansible.builtin.get_url:
+        url: https://raw.githubusercontent.com/retronas/retronas/main/install_retronas.sh
+        dest: /root/install_retronas.sh
+        mode: "0755"
+        force: false
+
+    - name: Install RetroNAS
+      ansible.builtin.command:
+        cmd: /root/install_retronas.sh
+        creates: "{{ retronas_root }}/.git/config"
+
+    - name: Start from RetroNAS's default settings
+      ansible.builtin.copy:
+        src: "{{ retronas_root }}/ansible/retronas_vars.yml.default"
+        dest: "{{ retronas_root }}/ansible/retronas_vars.yml"
+        remote_src: true
+        force: false
+        mode: "0644"
+
+    # uid 1000, like the owner of the games folder on RoboServer
+    - name: Run the services as debian
+      ansible.builtin.lineinfile:
+        path: "{{ retronas_root }}/ansible/retronas_vars.yml"
+        regexp: "^{{ item }}:"
+        line: '{{ item }}: "debian"'
+      loop: [retronas_user, retronas_group]
+
+    - name: Set up RetroNAS's own folders
+      ansible.builtin.command:
+        cmd: ansible-playbook retronas_dependencies.yml
+        chdir: "{{ retronas_root }}/ansible"
+        creates: "{{ retronas_root }}/etc"
+
+    - name: Install missing services
+      ansible.builtin.include_role:
+        name: retronas_service
+      vars:
+        retronas_service_name: "{{ item.key }}"
+        retronas_service_proof: "{{ item.value }}"
+      loop: "{{ services | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
+
+    # This is because, we're going to be running the web ui off of MilesPrower
+    - name: Turn off Deluge's own web page
+      ansible.builtin.systemd_service:
+        name: deluge-web
+        enabled: false
+        state: stopped
+
+    - name: Get RetroNAS's version
+      ansible.builtin.command: git -C {{ retronas_root }} rev-parse --short HEAD
+      register: retronas_version
+      changed_when: false
+
+    - name: Remember that base finished
+      ansible.builtin.copy:
+        content: "{{ retronas_version.stdout }}\n"
+        dest: "{{ retronas_root }}/.base-done"
+        mode: "0644"

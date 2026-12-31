@@ -25,3 +25,8 @@ creation_rules:
   - path_regex: secrets/shlink\.yaml$
     key_groups:
       - age: [ *milesprower, *roboserver ]
+
+  # Decrypted on the Mac that runs Ansible, not in the VM
+  - path_regex: secrets/retronas\.yaml$
+    key_groups:
+      - age: [ *roboserver ]

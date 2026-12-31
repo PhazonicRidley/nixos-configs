@@ -1,0 +1,25 @@
+---
+argument_specs:
+  main:
+    short_description: Install one RetroNAS service
+    options:
+      retronas_service_name:
+        type: str
+        required: true
+        description: The name in RetroNAS's install_<name>.yml
+      retronas_service_proof:
+        type: path
+        required: true
+        description: A file that exists once the service is installed
+      retronas_root:
+        type: path
+        required: true
+        description: Where RetroNAS is installed. Set by the retronas_common role
+      retronas_service_extra_tasks:
+        type: list
+        elements: path
+        default: []
+        description:
+          - Task files to run after the install, in order. Use full paths, such as {{ playbook_dir }}/tasks/samba.yml.
+          - They run every time, even if the service was already installed.
+          - A loop inside one needs its own loop_var, because the playbooks already use item.

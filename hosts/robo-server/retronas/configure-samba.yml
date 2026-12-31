@@ -1,0 +1,62 @@
+---
+# Sets up the login the consoles use for RetroNAS's Samba shares. Needs Samba
+# (base.yml) and secrets/retronas.yaml (sops) with a samba_password in it.
+#
+# An existing password is kept. To replace it with the one in sops:
+#   ansible-playbook configure-samba.yml -e reset_password=true
+- name: Configure Samba
+  hosts: retronas-vm
+  become: true
+  gather_facts: false
+  vars:
+    # RetroNAS only lets this user into its shares
+    samba_user: debian
+    # Another name to log in with, same password. Empty: none
+    samba_alias: retronas
+
+  tasks:
+    - name: Load the password
+      community.sops.load_vars:
+        file: "{{ playbook_dir }}/../../../secrets/retronas.yaml"
+        name: secrets
+
+    # 255: no such user
+    - name: Check for the Samba login of {{ samba_user }}
+      ansible.builtin.command: pdbedit -L -u {{ samba_user }}
+      register: samba_login
+      changed_when: false
+      check_mode: false
+      failed_when: samba_login.rc not in [0, 255]
+
+    - name: Set the Samba password
+      ansible.builtin.command:
+        cmd: smbpasswd -s -a {{ samba_user }}
+        stdin: "{{ secrets.samba_password }}\n{{ secrets.samba_password }}"
+      when: samba_login.rc != 0 or (reset_password | default(false) | bool)
+      changed_when: true
+      no_log: true
+
+    - name: Write the list of other login names
+      ansible.builtin.copy:
+        content: "{{ samba_user }} = {{ samba_alias }}\n"
+        dest: /etc/samba/usermap
+        mode: "0644"
+      when: samba_alias | length > 0
+      notify: Restart Samba
+
+    - name: Use the list of other login names
+      community.general.ini_file:
+        path: /etc/samba/smb.conf
+        section: global
+        option: username map
+        value: /etc/samba/usermap
+        state: "{{ 'present' if samba_alias | length > 0 else 'absent' }}"
+        create: false
+        mode: "0644"
+      notify: Restart Samba
+
+  handlers:
+    - name: Restart Samba
+      ansible.builtin.systemd_service:
+        name: smbd
+        state: restarted

@@ -1,0 +1,23 @@
+---
+# The .unfinished file makes a failed install run again next time
+- name: Install {{ retronas_service_name }}
+  ansible.builtin.shell:
+    cmd: |
+      set -e
+      unfinished={{ retronas_root }}/.unfinished-{{ retronas_service_name }}
+      if [ -e {{ retronas_service_proof }} ] && [ ! -e "$unfinished" ]; then
+        echo "already installed"
+        exit 0
+      fi
+      touch "$unfinished"
+      ansible-playbook install_{{ retronas_service_name }}.yml
+      rm "$unfinished"
+    chdir: "{{ retronas_root }}/ansible"
+  register: retronas_service_result
+  changed_when: retronas_service_result.stdout != "already installed"
+
+- name: Run extra tasks for {{ retronas_service_name }}
+  ansible.builtin.include_tasks: "{{ retronas_service_task_file }}"
+  loop: "{{ retronas_service_extra_tasks }}"
+  loop_control:
+    loop_var: retronas_service_task_file

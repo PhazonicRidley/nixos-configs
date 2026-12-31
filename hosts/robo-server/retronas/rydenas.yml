@@ -1,0 +1,36 @@
+---
+- name: Check if base is needed
+  hosts: retronas-vm
+  become: true
+  roles: [retronas_common]
+  tasks:
+    - name: Check if Base install needs to run
+      ansible.builtin.stat:
+        path: "{{ retronas_root }}/.base-done"
+      register: base_done
+
+- name: Install base if needed
+  ansible.builtin.import_playbook: base.yml
+  when: not base_done.stat.exists
+
+- name: Run main play (rydenas)
+  hosts: retronas-vm
+  become: true
+  roles: [retronas_common]
+  vars:
+    # RetroNAS's install_<name>.yml, and a file that exists once it's installed
+    services:
+      fsp: "{{ retronas_root }}/bin/fsp/bin/fspd" # GameCube (Swiss)
+      mister_cifs: /etc/systemd/system/retronas-mister-dirs.service
+      ps2_openps2loader: /etc/samba/retronas_ps2.conf
+
+  tasks:
+    - name: Install missing services
+      ansible.builtin.include_role:
+        name: retronas_service
+      vars:
+        retronas_service_name: "{{ item.key }}"
+        retronas_service_proof: "{{ item.value }}"
+      loop: "{{ services | dict2items }}"
+      loop_control:
+        label: "{{ item.key }}"
