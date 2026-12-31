@@ -74,6 +74,24 @@
       register: retronas_version
       changed_when: false
 
+    - name: Chown deluged's config recursively
+      ansible.builtin.command: chown -R debian /var/lib/deluged/config/
+
+    - name: Let Cockpit work behind MilesPrower's nginx
+      ansible.builtin.copy:
+        dest: /etc/cockpit/cockpit.conf
+        mode: "0644"
+        content: |
+          [WebService]
+          Origins = https://rnmon.int.phazonicridley.com wss://rnmon.int.phazonicridley.com
+          ProtocolHeader = X-Forwarded-Proto
+          AllowUnencrypted = true
+      register: cockpit_conf
+
+    - name: Restart Cockpit if its config changed
+      ansible.builtin.command: systemctl try-restart cockpit
+      when: cockpit_conf is changed
+
     - name: Remember that base finished
       ansible.builtin.copy:
         content: "{{ retronas_version.stdout }}\n"

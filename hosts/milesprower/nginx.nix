@@ -87,9 +87,10 @@ in
           internal = true;
         };
 
-        rn-mon = {
+        rnmon = {
           backend = "192.168.69.69:9090";
           internal = true;
+          websockets = true;
         };
       };
   };
