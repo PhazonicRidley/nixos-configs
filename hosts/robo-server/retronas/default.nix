@@ -55,6 +55,8 @@ let
   };
 in
 {
+  imports = [ ./friigam.nix ];
+
   virtualisation.libvirtd = {
     enable = true;
     onBoot = "ignore"; # retronas-vm.service starts it, once the VLAN is up
