@@ -82,8 +82,13 @@ in
           extraConfig = biggerUploadConf;
         };
 
-        deluge = {
+        torrent = {
           backend = "127.0.0.1:8112";
+          internal = true;
+        };
+
+        rn-mon = {
+          backend = "192.168.69.69:9090";
           internal = true;
         };
       };

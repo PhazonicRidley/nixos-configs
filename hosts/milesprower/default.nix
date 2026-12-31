@@ -10,6 +10,7 @@
     ./nginx.nix
     ./shlinks.nix
     ./pancakeslicer.nix
+    ./deluge-web
     ../../modules/nixos/base.nix
     ../../modules/nixos/avahi.nix
     ../../modules/common/secrets.nix
