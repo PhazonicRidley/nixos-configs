@@ -225,7 +225,10 @@
           name = "nixos-configs";
           packages = with pkgs; [
             ansible
+            ansible-lint
+            yamllint
             nixos-rebuild
+            sops
           ];
           ANSIBLE_CALLBACK_RESULT_FORMAT = "yaml";
         };

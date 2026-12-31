@@ -35,6 +35,10 @@
 
     sessionVariables = {
       EDITOR = "vim";
+    }
+    // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+      # sops looks in ~/Library/Application Support on macOS
+      SOPS_AGE_KEY_FILE = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
     };
 
     shellAliases = {

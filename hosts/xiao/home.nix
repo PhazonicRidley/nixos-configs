@@ -30,7 +30,17 @@
   # Xiao-specific packages
   home.packages = with pkgs; [
     python313Packages.pyocd
-    stm32loader
+
+    # TODO: go back to plain stm32loader once nixpkgs fixes it
+    # https://github.com/NixOS/nixpkgs/issues/607761
+    (stm32loader.overridePythonAttrs (old: {
+      # Asks for flit_core <4, but nixpkgs has 4
+      pythonRelaxBuildSystem = [ "flit-core" ];
+      # Typo in its test settings, which newer pytest rejects
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace pyproject.toml --replace-fail hardware_missing missing_hardware
+      '';
+    }))
 
     # Build tools
     gcc
