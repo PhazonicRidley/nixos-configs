@@ -19,14 +19,16 @@
     additionalBrews = [
       "rustup"
       "arm-none-eabi-gdb"
-      "llvm@21"
+      "llvm@23"
       "clang-format"
       "qemu"
       "lima-additional-guestagents"
       "colima"
       "docker"
       "docker-compose"
+      "docker-buildx"
       "conan"
+      "samba"
     ];
 
     additionalCasks = [
