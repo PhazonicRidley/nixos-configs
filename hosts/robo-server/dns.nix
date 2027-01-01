@@ -50,6 +50,7 @@ in
         ++ [
           "/att/192.168.1.254"
           "/retronas/192.168.69.69"
+          "/archive.jamesschneider.com/10.177.20.3"
         ];
 
       # att has no IPv6 address, so answer its AAAA queries locally (empty answer) instead of forwarding upstream.
